@@ -39,7 +39,8 @@ def pack_data(
     for idx in tqdm(range(len(video_paths))):
         # For each video, read the corresponding prompt
         anno_file = video_paths[idx].replace('.mp4', '.txt')
-        prompt = open(anno_file, 'r').read().strip()
+        with open(anno_file, 'r') as f:
+            prompt = f.read().strip()
         # Encode the prompt to get embeddings
         prompt_embeds = text_encoder.encode_prompts(prompt)[0].cpu()
         label_dict = dict(data_index=idx, prompt=prompt)
