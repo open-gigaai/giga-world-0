@@ -102,12 +102,14 @@ LoRA Training: Set `config.train_mode.train_mode='lora'` and `config.train_mode.
 
 Below are example commands for running inference with GigaWorld-0-Video. You can generate videos from text prompts using either a single GPU, multiple GPUs, or with LoRA fine-tuned models. Adjust the paths and GPU IDs according to your setup.
 
+For inference, pass a JSON file like [assets/it2v.json](assets/it2v.json) to `--data-path`, not the packed training directory or its `config.json`. Each item in the array contains an `image` path and a `prompt` string. The example images are included in `assets/images/`.
+
 **Single GPU Inference:**
 Use this command to run inference on a single GPU. Replace the paths with your actual model and data locations.
 
 ```bash
 python scripts/inference.py \
-  --data-path /path/to/packed_test_data/ \
+  --data-path assets/it2v.json \
   --save-dir /path/to/vis_results/ \
   --transformer-model-path /path/to/your_transformer/ \
   --text-encoder-model-path /path/to/giga_world_0_video/text_encoder/ \
@@ -120,7 +122,7 @@ For faster inference or larger batches, you can utilize multiple GPUs by specify
 
 ```bash
 python scripts/inference.py \
-  --data-path /path/to/packed_test_data/ \
+  --data-path assets/it2v.json \
   --save-dir /path/to/vis_results/ \
   --transformer-model-path /path/to/your_transformer/ \
   --text-encoder-model-path /path/to/giga_world_0_video/text_encoder/ \
@@ -133,7 +135,7 @@ If you have fine-tuned the model using LoRA, include the `--lora-model-path` arg
 
 ```bash
 python scripts/inference.py \
-  --data-path /path/to/packed_test_data/ \
+  --data-path assets/it2v.json \
   --save-dir /path/to/vis_results/ \
   --transformer-model-path /path/to/giga_world_0_video/transformer/ \
   --text-encoder-model-path /path/to/giga_world_0_video/text_encoder/ \
