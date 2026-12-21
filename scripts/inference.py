@@ -20,6 +20,19 @@ from giga_models.acceleration import get_sequence_parallel_group, initialize_seq
 from giga_models.utils import find_free_port
 
 
+def _load_inference_data(data_path: str):
+    if os.path.isdir(data_path):
+        raise ValueError('--data-path expects a JSON file such as assets/it2v.json, not a packed dataset directory.')
+    with open(data_path, encoding='utf-8') as file:
+        records = json.load(file)
+    if not isinstance(records, list):
+        raise ValueError('--data-path expects a JSON array of image/prompt records like assets/it2v.json, not a dataset config.')
+    for index, record in enumerate(records):
+        if not isinstance(record, dict) or not isinstance(record.get('image'), str) or not isinstance(record.get('prompt'), str):
+            raise ValueError(f'Record {index} must have string image and prompt fields. See assets/it2v.json.')
+    return records
+
+
 def _inference(
     device,
     data_path: str,
@@ -53,6 +66,7 @@ def _inference(
         dp_world_size, dp_rank: Data parallel world size and rank.
         process_index: Index for multi-process setups.
     """
+    data_list = gd_utils.split_data(_load_inference_data(data_path), dp_world_size, dp_rank)
     torch.cuda.set_device(device)
     # Load the GigaWorld0 pipeline
     pipe = GigaWorld0Pipeline.from_pretrained(
@@ -63,15 +77,12 @@ def _inference(
         lora_fuse=lora_fuse,
     )
     pipe.to(device)
-    # Load and split data for this process
     negative_prompt = 'The video captures a series of frames showing ugly scenes, static with no motion, motion blur, \
                     over-saturation, shaky footage, low resolution, grainy texture, pixelated images, poorly lit areas, \
                     underexposed and overexposed scenes, poor color balance, washed out colors, choppy sequences, \
                     jerky movements, low frame rate, artifacting, color banding, unnatural transitions, outdated special \
                     effects, fake elements, unconvincing visuals, poorly edited content, jump cuts, visual noise, and \
                     flickering. Overall, the video is of poor quality.'
-    data_list = json.load(open(data_path, 'r'))
-    data_list = gd_utils.split_data(data_list, dp_world_size, dp_rank)
     os.makedirs(save_dir, exist_ok=True)
     # Inference loop
     for n in tqdm(range(len(data_list))):
@@ -174,7 +185,7 @@ def inference(
 
     Handles single- and multi-GPU, launches processes as needed.
     Args:
-        data_path: Path to JSON data file.
+        data_path: Path to a JSON array of image/prompt records, e.g. assets/it2v.json.
         save_dir: Directory to save results.
         transformer_model_path, text_encoder_model_path, vae_model_path: Model paths.
         lora_model_path: Optional LoRA weights.
